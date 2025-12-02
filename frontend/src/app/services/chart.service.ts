@@ -8,11 +8,14 @@ export interface Planet {
 }
 
 export interface Chart {
-    id: number;
+    _id: string;
+    id?: number;
     name: string;
     birthDate: string;
     birthTime: string;
     birthLocation: string;
+    latitude?: number;
+    longitude?: number;
     sunSign: string;
     moonSign: string;
     risingSign: string;
@@ -22,37 +25,101 @@ export interface Chart {
         mercury: Planet;
         venus: Planet;
         mars: Planet;
+        jupiter?: Planet;
+        saturn?: Planet;
+        uranus?: Planet;
+        neptune?: Planet;
+        pluto?: Planet;
     };
+    notes?: string;
+    isPublic?: boolean;
+    createdBy?: string;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export interface CalculateChartRequest {
     birthDate: string;
     birthTime: string;
     birthLocation: string;
+    latitude?: number;
+    longitude?: number;
+    notes?: string;
+}
+
+export interface ChartsResponse {
+    success: boolean;
+    count: number;
+    total: number;
+    page: number;
+    pages: number;
+    data: Chart[];
+}
+
+export interface ChartResponse {
+    success: boolean;
+    data: Chart;
+    error?: string;
+}
+
+export interface InitResponse {
+    success: boolean;
+    message: string;
+    data: {
+        timestamp: string;
+        database: {
+            connected: boolean;
+            status: string;
+            error?: string;
+        };
+        charts: {
+            count: number;
+            seeded: boolean;
+        };
+        server: {
+            status: string;
+            environment: string;
+            port: number;
+        };
+    };
 }
 
 @Injectable({
     providedIn: 'root'
 })
 export class ChartService {
-    private apiUrl = '/api';
+    private readonly apiUrl = '/api';
 
-    constructor(private http: HttpClient) { }
+    constructor(private readonly http: HttpClient) { }
 
-    getAllCharts(): Observable<Chart[]> {
-        return this.http.get<Chart[]>(`${this.apiUrl}/charts`);
+    getAllCharts(params?: {
+        page?: number;
+        limit?: number;
+        sunSign?: string;
+        isPublic?: boolean;
+        sortBy?: string;
+        sortOrder?: 'asc' | 'desc';
+    }): Observable<ChartsResponse> {
+        return this.http.get<ChartsResponse>(`${this.apiUrl}/charts`, { params: params as any });
     }
 
-    getChartById(id: number): Observable<Chart> {
-        return this.http.get<Chart>(`${this.apiUrl}/charts/${id}`);
+    getChartById(id: string): Observable<ChartResponse> {
+        return this.http.get<ChartResponse>(`${this.apiUrl}/charts/${id}`);
     }
 
-    calculateChart(request: CalculateChartRequest): Observable<Chart> {
-        return this.http.post<Chart>(`${this.apiUrl}/charts/calculate`, request);
+    calculateChart(request: CalculateChartRequest): Observable<ChartResponse> {
+        return this.http.post<ChartResponse>(`${this.apiUrl}/charts/calculate`, request);
     }
 
-    initializeProject(): Observable<any> {
-        return this.http.get<any>(`${this.apiUrl}/init`);
+    getChartsBySign(sign: string): Observable<ChartsResponse> {
+        return this.http.get<ChartsResponse>(`${this.apiUrl}/charts/sign/${sign}`);
+    }
+
+    getStatistics(): Observable<any> {
+        return this.http.get<any>(`${this.apiUrl}/charts/stats/summary`);
+    }
+
+    initializeProject(): Observable<InitResponse> {
+        return this.http.get<InitResponse>(`${this.apiUrl}/init`);
     }
 }
-
